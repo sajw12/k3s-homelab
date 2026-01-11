@@ -1,0 +1,32 @@
+---
+- name: "{{ vm.name }}-check if VMID exists"
+  ansible.builtin.command: "qm status {{ vm.vmid }}"
+  register: vm_status
+  failed_when: false
+  changed_when: false
+
+- name: "{{ vm.name }}-stop VM"
+  ansible.builtin.command: "qm stop {{ vm.vmid }}"
+  register: vm_stop
+  when:
+    - vm_status.rc == 0
+    - vm.vmid | int != proxmox_template_vmid | int
+  failed_when: false
+  changed_when: vm_stop.rc == 0
+
+- name: "{{ vm.name }}-wait for stop"
+  ansible.builtin.command: "qm wait {{ vm.vmid }} --timeout 60"
+  when:
+    - vm_status.rc == 0
+    - vm.vmid | int != proxmox_template_vmid | int
+  changed_when: false
+  failed_when: false
+
+- name: "{{ vm.name }}-destroy VM with purge"
+  ansible.builtin.command: "qm destroy {{ vm.vmid }} --purge 1"
+  register: vm_destroy_try
+  when:
+    - vm_status.rc == 0
+    - vm.vmid | int != proxmox_template_vmid | int
+  failed_when: vm_destroy_try.rc != 0
+  changed_when: vm_destroy_try.rc == 0

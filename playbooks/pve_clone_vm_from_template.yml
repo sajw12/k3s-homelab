@@ -1,0 +1,31 @@
+---
+- name: "{{ vm.name }}-check if VMID already exists"
+  ansible.builtin.command: "qm status {{ vm.vmid }}"
+  register: vm_status
+  failed_when: false
+  changed_when: false
+
+- name: "{{ vm.name }}-clone template VM"
+  ansible.builtin.command: >
+    qm clone {{ proxmox_template_vmid }} {{ vm.vmid }}
+    --name {{ vm.name }}
+    {% if proxmox_full_clone | bool %} --full 1 {% endif %}
+    --target {{ proxmox_node }}
+  when: vm_status.rc != 0
+
+- name: "{{ vm.name }}-set VM to autostart"
+  ansible.builtin.command: "qm set {{ vm.vmid }} --onboot {{ 1 if proxmox_onboot | bool else 0 }}"
+  when: vm_status.rc != 0
+  changed_when: true
+
+- name: "{{ vm.name }}-set net0 MAC address"
+  ansible.builtin.command: >
+    qm set {{ vm.vmid }}
+    --net0 {{ proxmox_net_model }}={{ vm.mac }},bridge={{ proxmox_bridge }}
+  when: vm_status.rc != 0
+  changed_when: true
+
+- name: "{{ vm.name }}-start vm"
+  ansible.builtin.command: "qm start {{ vm.vmid }}"
+  when: proxmox_start_after_clone | bool and vm_status.rc != 0
+  changed_when: true

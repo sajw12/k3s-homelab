@@ -1,0 +1,21 @@
+---
+- name: pve_teardown
+  hosts: proxmox
+  gather_facts: false
+  become: true
+
+  vars_files:
+    - ../vars/proxmox_vms.yml
+
+  tasks:
+    - name: check for Proxmox CLI
+      ansible.builtin.command: qm list
+      changed_when: false
+
+    - name: loop over VM teardown
+      ansible.builtin.include_tasks: pve_destroy_vm.yml
+      loop: "{{ proxmox_vms }}"
+      loop_control:
+        loop_var: vm
+        label: "{{ vm.name }}"
+        

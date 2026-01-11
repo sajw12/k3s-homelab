@@ -1,0 +1,20 @@
+---
+- name: pve_create_vms_baseline
+  hosts: proxmox
+  gather_facts: false
+  become: true
+
+  vars_files:
+    - ../vars/proxmox_vms.yml
+
+  tasks:
+    - name: check for Proxmox CLI
+      ansible.builtin.command: qm list
+      changed_when: false
+
+    - name: loop over VM creation
+      ansible.builtin.include_tasks: pve_clone_vm_from_template.yml
+      loop: "{{ proxmox_vms }}"
+      loop_control:
+        loop_var: vm
+        label: "{{ vm.name }}"

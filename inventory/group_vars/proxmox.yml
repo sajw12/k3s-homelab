@@ -1,0 +1,7 @@
+proxmox_node: "srv002"
+proxmox_template_vmid: 200
+proxmox_bridge: "vmbr0"
+proxmox_net_model: "virtio"
+proxmox_full_clone: true
+proxmox_start_after_clone: true
+proxmox_onboot: true
